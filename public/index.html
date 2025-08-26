@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Search for works - Paris Museums</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 20px; }
+  input { width: 300px; padding: 5px; margin-right: 5px; }
+  button { padding: 5px 10px; }
+  #results { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 20px; }
+  .artwork img { max-width: 200px; display: block; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<h1>Search for works - Paris Museums </h1>
+<input type="text" id="searchInput" placeholder="Mot-clé"/>
+<button onclick="searchArtworks()">Search</button>
+<div id="results"></div>
+
+<script>
+async function searchArtworks() {
+  const queryText = document.getElementById('searchInput').value.trim();
+  if (!queryText) return alert('Enter a keyword');
+
+  const resultsDiv = document.getElementById('results');
+  resultsDiv.innerHTML = '<p>Search in progress...</p>';
+
+  try {
+    const response = await fetch('http://localhost:3000/api/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ queryText })
+    });
+
+    const data = await response.json();
+    resultsDiv.innerHTML = '';
+
+    const entities = data?.data?.nodeQuery?.entities || [];
+    if (!entities.length) {
+      resultsDiv.innerHTML = '<p>No works found.</p>';
+      return;
+    }
+
+    entities.forEach(art => {
+      const title = art.entityLabel || 'Untitled';
+      const ref = art.fieldLrefAdlib || 'Ref unavailablee';
+      const imageUrl = art.fieldImage?.url || '';
+
+      const artDiv = document.createElement('div');
+      artDiv.className = 'artwork';
+      artDiv.innerHTML = `
+        ${imageUrl ? `<img src="${imageUrl}" alt="${title}"/>` : ''}
+        <strong>${title}</strong><br/>
+        <em>Reference: ${ref}</em>
+      `;
+      resultsDiv.appendChild(artDiv);
+    });
+
+  } catch (err) {
+    console.error(err);
+    resultsDiv.innerHTML = '<p>Error while searching.</p>';
+  }
+}
+</script>
+</body>
+</html>
